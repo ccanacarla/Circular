@@ -1,0 +1,1 @@
+{"name":"circularrugs-deformable","private":true,"type":"module","scripts":{"test":"node tests/algorithms.test.js && node tests/interactions.test.cjs"}}

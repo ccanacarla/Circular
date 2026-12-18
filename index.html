@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>MotionRug × CircularRug</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div id="loading" role="status" class="loading">Carregando o dataset e calculando as ordenações…</div>
+    <div class="toolbar bar">
+        <button id="play" class="primary">▶ Reproduzir</button>
+        <button id="back" title="Frame anterior">◀</button><button id="next" title="Próximo frame">▶</button>
+        <label class="time"><input id="frame" type="range" min="0" max="1999" value="0" aria-label="Frame"></label><span
+            id="status">Frame 0</span>
+        <select id="rate" aria-label="Velocidade de reprodução">
+            <option value=".25">0,25×</option>
+            <option value=".5">0,5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+        </select>
+        <label class="check"><input id="loop" type="checkbox" checked> Repetir</label>
+        <label class="check"><input id="hoverSeek" type="checkbox" checked> Navegar com cursor</label>
+        <details class="method-info">
+            <summary title="Metodologia e limitações" aria-label="Metodologia">ⓘ</summary>
+            <div class="method-content">
+                <h2>Metodologia</h2>
+                <p>MotionRug: reprodução validada das classes Java originais, ordem Hilbert 100 sem normalização. Os
+                    pixels são idênticos à referência Java; ambos os rugs utilizam a velocidade original do CSV em todos
+                    os 2.000 frames.</p>
+                <p>CircularRug: ordem pelo azimute da posição do peixe em relação ao centroide (Norte = 0°, sentido
+                    horário). Cor = direção do deslocamento para a próxima posição observada; luminosidade = velocidade.
+                    Sem deslocamento, mantém-se a última direção válida (ou a primeira direção válida se não houver uma
+                    anterior). No último frame, retém-se a última direção. A velocidade utilizada é a coluna speed do
+                    CSV (unidade não confirmada). A luminosidade padrão interpola os decis globais.</p>
+                <p>A espessura variável é proporcional a duas vezes a maior distância ao centroide. A circunferência na
+                    animação contém todas as posições observadas dos peixes. O enquadramento do cardume move apenas a
+                    câmera, sem alterar as coordenadas, os dados ou a ordem. A escala visual da câmera do cardume é
+                    constante ao longo do tempo. Cada coluna preserva a ordenação dos 151 peixes, sem preservar as
+                    distâncias angulares. O scroll desloca ranks ciclicamente, não graus. As imagens representam dados
+                    de coordenadas a 25 fps, não vídeo original.</p>
+            </div>
+        </details>
+    </div>
+    <main>
+        <section class="left">
+            <section class="panel tank-panel">
+                <div class="panelhead scene-title">
+                    <h2>Animação do cardume</h2><button id="expandAnimation" title="Ampliar a animação"
+                        aria-pressed="false">⛶ Ampliar</button>
+                </div>
+                <div class="scene-toolbar">
+                    <div class="scene-switch" role="group" aria-label="Abordagem na animação"><button id="sceneMotion"
+                            aria-pressed="false">MotionRug</button><button id="sceneProposal"
+                            aria-pressed="true">CircularRug</button></div>
+                    <label class="check"><select id="cameraMode" aria-label="Enquadramento">
+                            <option value="centered">Cardume</option>
+                            <option value="global" selected>Posição global</option>
+                        </select></label>
+                    <label class="check" id="circleControl"><input id="circle" type="checkbox"> Círculo</label><label
+                        class="check"><input id="showOrder" type="checkbox"> Ordem</label><label class="check"><input
+                            id="trail" type="checkbox"> Rastro</label>
+                </div>
+                <canvas id="tank" class="plot spatial"
+                    aria-label="Animação interativa das posições e movimentos do cardume"></canvas>
+                <div class="scene-key"><span id="sceneDescription">Setas · direção e velocidade</span><span
+                        id="circleKey" hidden><i class="dash"></i> Círculo envolvente</span><span id="cutKey" hidden><i
+                            class="cutline"></i> Corte</span></div>
+                <div class="bar selectionbar"><span id="fishInfo" class="selected small">Nenhum peixe
+                        selecionado</span><button id="clear">Limpar seleção</button></div>
+                <div class="scene-stats" aria-label="Informações do frame">
+                    <div>Centroide (x, y)<strong id="centInfo">—</strong></div>
+                    <div>Diâmetro<strong id="diamInfo">—</strong></div>
+                    <div>Velocidade média<strong id="meanInfo">—</strong></div>
+                    <div>Dispersão RMS<strong id="rmsInfo">—</strong></div>
+                </div>
+            </section>
+        </section>
+        <section class="right">
+            <div class="rugbox" id="motionBox">
+                <div class="rugtitle">
+                    <h2 id="motionTitle">MotionRug · Hilbert</h2>
+                    <div class="motionLegend"><span id="velocityUnit">Velocidade (CSV)</span>
+                        <div id="ramp" class="ramp"></div>
+                    </div><span id="motionInfo" class="rugreadout"></span><button id="saveMotion">PNG</button>
+                </div>
+                <canvas class="plot rug" id="motion" aria-label="MotionRug original"></canvas>
+                <div class="ticks tickmarks"></div>
+            </div>
+            <div class="rugbox" id="proposalBox">
+                <div class="rugtitle">
+                    <h2>CircularRug</h2><label class="check"><input id="variable" type="checkbox" checked> Espessura
+                        variável</label><label class="scale">Luminosidade <select id="scale">
+                            <option value="contrast" selected>Decis</option>
+                            <option value="linear">Linear</option>
+                        </select></label><button id="saveProposal">PNG</button>
+                </div>
+                <canvas class="plot rug circular" id="proposal"
+                    aria-label="Rug circular de espessura variável; role ou arraste para girar a ordem"></canvas>
+                <div class="ticks tickmarks"></div>
+                <div class="wrap-controls" id="wrapPanel">
+                    <div class="wrap-heading"><label for="wrap">Wrap circular</label><span id="wrapLabel"
+                            class="small">Deslocamento 0 / 151</span></div>
+                    <div class="bar"><button id="up" title="Deslocar uma posição">↑</button><label
+                            class="wrapcontrol"><input id="wrap" aria-label="Deslocamento circular por rank"
+                                type="range" min="0" max="150" value="0"></label><button id="down"
+                            title="Deslocar uma posição">↓</button><button id="reset">Resetar</button></div>
+                    <div class="wrap-detail"><span>Role ou arraste verticalmente sobre o CirclarRug.</span><span
+                            id="cutInfo"></span></div>
+                    <div id="directionLegend" class="direction-legend"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <script>window.addEventListener('error', e => { let l = document.getElementById('loading'); if (l && (e.message || e.target && e.target.src)) { l.hidden = false; l.classList.add('error'); l.textContent = 'Erro: ' + (e.message || e.target.src) + '. Confira o Console (F12).' } }, true)</script>
+    <script defer src="data/fishdata.js"></script>
+    <script defer src="js/data.js"></script>
+    <script defer src="js/motionrug.js"></script>
+    <script defer src="js/colors.js"></script>
+    <script defer src="js/circularrug.js"></script>
+    <script defer src="js/animation.js"></script>
+    <script defer src="js/main.js"></script>
+</body>
+
+</html>
